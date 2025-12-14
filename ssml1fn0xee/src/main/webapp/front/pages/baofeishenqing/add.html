@@ -1,0 +1,609 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+		<title>注册</title>
+		<link rel="stylesheet" href="../../layui/css/layui.css">
+		<link rel="stylesheet" href="../../css/swiper.min.css" />
+		<link rel="stylesheet" icon="icon" href="//at.alicdn.com/t/c/font_4097802_w9071sf3dx.css" />
+		<!-- 样式 -->
+		<link rel="stylesheet" href="../../css/style.css" />
+		<!-- 主题（主要颜色设置） -->
+		<link rel="stylesheet" href="../../css/theme.css" />
+		<!-- 通用的css -->
+		<link rel="stylesheet" href="../../css/common.css" />
+		<link rel="stylesheet" icon="icon" href="//at.alicdn.com/t/c/font_4097802_w9071sf3dx.css">
+	</head>
+	<style>
+		.imgDel {
+			position: absolute;
+			right: 10px;
+			top: 0;
+			width: 32px;
+			height: 32px;
+			background: #fff;
+			padding: 6px;
+			font-size: 0;
+			cursor: pointer;
+			border-radius: 0 20px 0 0;
+		}
+		.imgDel img{
+			width: 20px !important;
+			height: 20px !important;
+			margin: 0 !important;
+			box-shadow: none !important;
+			min-height:20px !important;
+		}
+	</style>
+	<body>
+		<div id="app">
+			<!-- 轮播图 -->
+			<div class="swiper-box">
+				<div id="layui-carousel" class="layui-carousel">
+					<div carousel-item id="layui-carousel-item"></div>
+				</div>
+			</div>
+			<!-- 轮播图 -->
+		
+			<div id="addOrUpdate" class="data-add-container">
+				<form id="addOrUpdateForm" class="layui-form layui-form-pane add" lay-filter="myForm">
+					<div class="layui-form-item item-box">
+						<div class="label">申请编号：</div>
+						<input type="text" name="shenqingbianhao" id="shenqingbianhao" autocomplete="off" class="layui-input" >
+					</div>
+					<div class="layui-form-item item-box">
+						<div class="label">设备名称：</div>
+						<input type="text" name="shebeimingcheng" id="shebeimingcheng" autocomplete="off" class="layui-input" >
+					</div>
+					<div class="layui-form-item item-box">
+						<div class="label">设备类型：</div>
+						<input type="text" name="shebeileixing" id="shebeileixing" autocomplete="off" class="layui-input" >
+					</div>
+					<div class="layui-form-item img-box">
+						<div class="label">设备图片：</div>
+						<!-- <img id="shebeitupian-file" :src="baseurl+detail.shebeitupian">
+						<input type="hidden" :value="detail.shebeitupian" id="shebeitupian" name="shebeitupian" /> -->
+						<button  type="button" class="layui-btn btn-theme img-btn" id="shebeitupianUpload">
+							<i class="layui-icon">&#xe67c;</i>上传设备图片
+						</button>
+					</div>
+					<div class="layui-form-item item-box">
+						<div class="label">设备型号：</div>
+						<input type="text" name="shebeixinghao" id="shebeixinghao" autocomplete="off" class="layui-input" >
+					</div>
+					<div class="layui-form-item date-box">
+						<div class="label">报废时间：</div>
+						<input type="text" name="baofeishijian" id="baofeishijian" autocomplete="off" class="layui-input">
+					</div>
+					<div class="layui-form-item file-box">
+						<div class="label">报废资料：</div>
+						<!-- <input type="hidden"  id="baofeiziliao" name="baofeiziliao" /> -->
+						<button type="button" class="layui-btn btn-theme file-btn" id="baofeiziliaoUpload">
+							<i class="layui-icon">&#xe67c;</i>上传报废资料
+						</button>
+						<!-- <a class="file-down" download="报废资料" :href="detail.baofeiziliao">
+							<i class="layui-icon">&#xe67c;</i>下载
+						</a> -->
+					</div>
+					<div class="layui-form-item item-box">
+						<div class="label">工号：</div>
+						<input type="text" name="gonghao" id="gonghao" autocomplete="off" class="layui-input" >
+					</div>
+					<div class="layui-form-item item-box">
+						<div class="label">姓名：</div>
+						<input type="text" name="xingming" id="xingming" autocomplete="off" class="layui-input" >
+					</div>
+
+
+					<div class="layui-form-item btn-box">
+						<button id='btn-submit'  class="layui-btn btn-submit" lay-submit lay-filter="*">提交</button>
+						<div onclick="backClick()" class="layui-btn layui-btn-primary btn-reset">返回</div>
+					</div>
+				</form>
+			</div>
+		</div>
+
+		<script src="../../layui/layui.js"></script>
+		<script src="../../js/swiper.min.js"></script>
+		<!-- 组件配置信息 -->
+		<script src="../../js/config.js"></script>
+		<!-- 扩展插件配置信息 -->
+		<script src="../../modules/config.js"></script>
+		<!-- 工具方法 -->
+		<script src="../../js/utils.js"></script>
+		<!-- 校验格式工具类 -->
+		<script src="../../js/validate.js"></script>
+		<!-- 地图 -->
+		<script src="../../js/xm-select.js"></script>
+		<script type="text/javascript" src="../../js/jquery.js"></script>
+		<script type="text/javascript" src="http://webapi.amap.com/maps?v=1.4.15&key=5c1c06db19e483c5b00dc052ca37848b"></script>
+		<script>
+			var jquery = $;
+			var ro = {
+				shenqingbianhao : false,
+				shebeimingcheng : false,
+				shebeileixing : false,
+				shebeitupian : false,
+				shebeixinghao : false,
+				baofeishijian : false,
+				baofeiziliao : false,
+				gonghao : false,
+				xingming : false,
+				sfsh : false,
+				shhf : false,
+			};
+			var baseurl = '';
+
+			var detail = {
+				shenqingbianhao: '',
+				shebeimingcheng: '',
+				shebeileixing: '',
+				shebeitupian: '',
+				shebeixinghao: '',
+				baofeishijian: '',
+				baofeiziliao: '',
+				gonghao: '',
+				xingming: '',
+				sfsh: '',
+				shhf: '',
+			};
+			var centerType = false;
+			function backClick() {
+				history.back()
+			}
+			// 轮播图跳转
+			function swiperClick(url){
+				if (url) {
+					if (url.indexOf('https') != -1) {
+						window.open(url)
+					} else {
+						jump(url)
+					}
+				}
+			}
+			function calculation() {
+				//积
+				var x = 0;
+				//和
+				var y = 0;
+				var flag = 0;
+
+
+
+			}
+			function imgDelClick(name,index){
+				var mymessage = confirm("确定移除图片？");
+				if (mymessage == true) {
+					var element = document.getElementById(name + "Img" + index);
+					element.parentNode.removeChild(element);
+				}
+			}
+			function imageChange(name,url){
+				let arr = url.split(',')
+				for(let x = 0;x<arr.length;x++) {
+					var row = document.createElement('div')
+					row.setAttribute('id',name + 'Img' + x)
+					row.style.position = 'relative'
+					var img = document.createElement('img');
+					img.setAttribute('class',name + '-img');
+					img.setAttribute('src',baseurl + arr[x]);
+					row.appendChild(img);
+					var div = document.createElement('div');
+					div.setAttribute('class','imgDel');
+					var btn = 'imgDelClick("' + name + '",' + x + ')';
+					div.setAttribute('onclick',btn);
+					var img2 = document.createElement('img')
+					img2.setAttribute('src','../../img/shanchu.png');
+					var inp = document.createElement('input');
+					inp.setAttribute('type','hidden')
+					inp.setAttribute('id',name + x);
+					inp.setAttribute('name',name + x);
+					inp.setAttribute('value',url);
+					row.appendChild(inp);
+					div.appendChild(img2)
+					row.appendChild(div)
+					document.getElementById(name + 'Upload').before(row);
+				}
+			}
+			function fileChange(name,url){
+				if(document.getElementById(name)==null){
+					var inp = document.createElement('input');
+					inp.setAttribute('type','hidden');
+					inp.setAttribute('value',url);
+					inp.setAttribute('id',name);
+					inp.setAttribute('name',name);
+					document.getElementById(name + 'Upload').before(inp);
+					
+					var a = document.createElement('a');
+					a.setAttribute('class','file-down');
+					a.setAttribute('id',name + 'file-down');
+					a.setAttribute('download','${column.comments}');
+					a.setAttribute('href',url);
+					document.getElementById(name + 'Upload').after(a);
+				}else {
+					document.getElementById(name).value = url
+					document.getElementById(name + 'file-down').href = url
+				}
+			}
+			layui.use(['layer', 'element', 'carousel', 'http', 'jquery', 'form', 'upload', 'laydate','tinymce'], function() {
+				var layer = layui.layer;
+				var element = layui.element;
+				var carousel = layui.carousel;
+				var http = layui.http;
+				var jquery = layui.jquery;
+				var form = layui.form;
+				var upload = layui.upload;
+				var laydate = layui.laydate;
+				var tinymce = layui.tinymce;
+				baseurl = http.baseurl;
+				centerType = http.getParam('centerType')?true:false;
+
+				// 跨表计算
+				if(http.getParam('corss')){
+					var obj = JSON.parse(localStorage.getItem('crossObj'));
+					for(var o in obj){
+						if(o=='shenqingbianhao'){
+							jquery('#shenqingbianhao').val(obj[o]);
+							continue;
+						}
+						if(o=='shebeimingcheng'){
+							jquery('#shebeimingcheng').val(obj[o]);
+							continue;
+						}
+						if(o=='shebeileixing'){
+							jquery('#shebeileixing').val(obj[o]);
+							continue;
+						}
+						if(o=='shebeitupian'){
+							imageChange(o,obj[o]);
+							ro[o] = true;
+							jquery('#shebeitupian').val(obj[o]);
+							continue;
+						}
+						if(o=='shebeixinghao'){
+							jquery('#shebeixinghao').val(obj[o]);
+							continue;
+						}
+						if(o=='baofeishijian'){
+							jquery('#baofeishijian').val(obj[o]);
+							continue;
+						}
+						if(o=='baofeiziliao'){
+							fileChange(o,obj[o]);
+							ro[o] = true;
+							jquery('#baofeiziliao').val(obj[o]);
+							continue;
+						}
+						if(o=='gonghao'){
+							jquery('#gonghao').val(obj[o]);
+							continue;
+						}
+						if(o=='xingming'){
+							jquery('#xingming').val(obj[o]);
+							continue;
+						}
+					}
+				}
+
+				// 获取轮播图 数据
+				http.request('config/list', 'get', {
+					page: 1,
+					limit: 3
+				}, function(res) {
+					if (res.data.list.length > 0) {
+						res.data.list.forEach(item => {
+							if (item.value != null) {
+								var trow = bannerSetRow(item);
+								document.getElementById('layui-carousel-item').append(trow);
+							}
+						});
+						setTimeout(() => {
+							carousel.render({
+								elem: '#layui-carousel',
+								width: '100%',
+								height: '570px',
+								anim: 'default',
+								autoplay: 'true',
+								interval: '5000',
+								arrow: 'hover',
+								indicator: 'inside'
+							});
+						},100)
+					}
+				});
+				
+				// 处理轮播图
+				function bannerSetRow(item){
+					var div = document.createElement('div');
+					div.setAttribute('class','layui-carousel-item');
+					var img = document.createElement('img');
+					img.setAttribute('src',http.baseurl+item.value);
+					img.setAttribute('onclick','swiperClick("' + item.url + '")');
+					div.appendChild(img)
+					return div
+				}
+				if(ro.shebeitupian){
+					$('#shebeitupianUpload').remove();
+				}
+				// 上传图片
+				var shebeitupianUpload = upload.render({
+					//绑定元素
+					elem: '#shebeitupianUpload',
+					//上传接口
+					url: http.baseurl + 'file/upload',
+					// 请求头
+					headers: {
+						Token: localStorage.getItem('Token')
+					},
+					// 允许上传时校验的文件类型
+					accept: 'images',
+					before: function() {
+						//loading层
+						var index = layer.load(1, {
+							shade: [0.1, '#fff'] //0.1透明度的白色背景
+						});
+					},
+					// 上传成功
+					done: function(res) {
+						console.log(res);
+						layer.closeAll();
+						if (res.code == 0) {
+							layer.msg("上传成功", {
+								time: 2000,
+								icon: 6
+							})
+							var url = 'upload/' + res.file;
+							imageChange('shebeitupian',url);
+						} else {
+							layer.msg(res.msg, {
+								time: 2000,
+								icon: 5
+							})
+						}
+					},
+					//请求异常回调
+					error: function() {
+						layer.closeAll();
+						layer.msg("请求接口异常", {
+							time: 2000,
+							icon: 5
+						})
+					}
+				});
+				var baofeishijianTime = getCurDateTime()
+				jquery('#baofeishijian').val(baofeishijianTime);
+				detail.baofeishijian = baofeishijianTime
+				laydate.render({
+					elem: '#baofeishijian',
+					type: 'datetime',
+					done:function(value){
+						detail.baofeishijian = value
+						jquery('#baofeishijian').val(value);
+					}
+				});
+				if(ro.baofeiziliao){
+					$('#baofeiziliaoUpload').remove();
+				}
+				var baofeiziliaoUpload = upload.render({
+					//绑定元素
+					elem: '#baofeiziliaoUpload',
+					//上传接口
+					url: http.baseurl + 'file/upload',
+					// 请求头
+					headers: {
+						Token: localStorage.getItem('Token')
+					},
+					// 允许上传时校验的文件类型
+					accept: 'file',
+					before: function() {
+						//loading层
+						var index = layer.load(1, {
+							shade: [0.1, '#fff'] //0.1透明度的白色背景
+						});
+					},
+					// 上传成功
+					done: function(res) {
+						console.log(res);
+						layer.closeAll();
+						if (res.code == 0) {
+							layer.msg("上传成功", {
+								time: 2000,
+								icon: 6
+							})
+							var url = 'upload/' + res.file;
+							fileChange('baofeiziliao',url);
+						} else {
+							layer.msg(res.msg, {
+								time: 2000,
+								icon: 5
+							})
+						}
+					},
+					//请求异常回调
+					error: function() {
+						layer.closeAll();
+						layer.msg("请求接口异常", {
+							time: 2000,
+							icon: 5
+						})
+					}
+				});
+
+				// session独取
+				let table = localStorage.getItem("userTable");
+				http.request(`${table}/session`, 'get', {}, function(data) {
+					// 表单赋值
+					//form.val("myForm", data.data);
+					data = data.data
+					for(var key in data){
+						if(key=='gonghao'){
+							jquery('#gonghao').val(data[key]);
+							jquery('#gonghao').attr('readonly',true);
+							detail.gonghao = data[key]
+							continue;
+						}
+						if(key=='xingming'){
+							jquery('#xingming').val(data[key]);
+							jquery('#xingming').attr('readonly',true);
+							detail.xingming = data[key]
+							continue;
+						}
+					}
+				});
+
+				if(http.getParam('id')) {
+					http.request(`baofeishenqing/detail/${http.getParam('id')}`, 'get', {}, function(res) {
+						if (res.code==0) {
+							detail = res.data
+							let arr = Object.entries(detail)
+							for(let x in arr) {
+								if(arr[x][0] == 'shenqingbianhao'){
+									jquery('#' + arr[x][0]).val(arr[x][1]);
+								}
+								if(arr[x][0] == 'shebeimingcheng'){
+									jquery('#' + arr[x][0]).val(arr[x][1]);
+								}
+								if(arr[x][0] == 'shebeileixing'){
+									jquery('#' + arr[x][0]).val(arr[x][1]);
+								}
+								if(arr[x][0] == 'shebeitupian'){
+									imageChange(arr[x][0],arr[x][1])
+								}
+								if(arr[x][0] == 'shebeixinghao'){
+									jquery('#' + arr[x][0]).val(arr[x][1]);
+								}
+								if(arr[x][0] == 'baofeishijian'){
+									jquery('#' + arr[x][0]).val(arr[x][1]);
+								}
+								if(arr[x][0] == 'baofeiziliao'){
+									fileChange(arr[x][0],arr[x][1])
+								}
+								if(arr[x][0] == 'gonghao'){
+									jquery('#' + arr[x][0]).val(arr[x][1]);
+								}
+								if(arr[x][0] == 'xingming'){
+									jquery('#' + arr[x][0]).val(arr[x][1]);
+								}
+								if(arr[x][0] == 'sfsh'){
+									jquery('#' + arr[x][0]).val(arr[x][1]);
+								}
+								if(arr[x][0] == 'shhf'){
+									jquery('#' + arr[x][0]).val(arr[x][1]);
+								}
+							}
+							form.render('select');
+						}
+					});
+				}
+				if (localStorage.getItem('raffleType') && localStorage.getItem('raffleType') != null) {
+					localStorage.removeItem('raffleType')
+					setTimeout(()=>{
+						document.getElementById('btn-submit').click()
+					},1500)
+				}
+				// 提交
+				form.on('submit(*)', function(data) {
+					data = data.field;
+					data = Object.assign(detail,data);
+					if(detail.id){
+						data.id = detail.id
+					}
+					// 数据校验
+					var shebeitupianArr = document.getElementsByClassName('shebeitupian-img')
+					var shebeitupianBrr = []
+					for(let x = 0;x<shebeitupianArr.length;x++) {
+						shebeitupianBrr.push(shebeitupianArr[x].src.replace(baseurl,''))
+					}
+					data.shebeitupian = shebeitupianBrr.join(',')
+
+					// 跨表计算判断
+					
+					// 比较大小
+
+					//更新跨表属性
+					var crossuserid;
+					var crossrefid;
+					var crossoptnum;
+					if(http.getParam('corss')){
+						var statusColumnName = localStorage.getItem('statusColumnName');
+						var statusColumnValue = localStorage.getItem('statusColumnValue');
+						if(statusColumnName!='') {
+							var obj = JSON.parse(localStorage.getItem('crossObj'));
+							if(!statusColumnName.startsWith("[")) {
+								for (var o in obj){
+									if(o==statusColumnName){
+										obj[o] = statusColumnValue;
+									}
+								}
+								var table = localStorage.getItem('crossTable');
+								http.requestJson(`${table}/update`,'post',obj,(res)=>{});
+							} else {
+								crossuserid=Number(localStorage.getItem('userid'));
+								crossrefid=obj['id'];
+								crossoptnum=localStorage.getItem('statusColumnName');
+								crossoptnum=crossoptnum.replace(/\[/,"").replace(/\]/,"");
+							}
+						}
+					}
+					if(crossrefid && crossuserid) {
+						data.crossuserid=crossuserid;
+						data.crossrefid=crossrefid;
+						http.request('baofeishenqing/list', 'get', {
+							page: 1,
+							limit: 10,
+							crossuserid:crossuserid,
+							crossrefid:crossrefid,
+						}, function(res) {
+							if(res.data.total>=crossoptnum) {
+								layer.msg(localStorage.getItem('tips'), {
+										time: 2000,
+										icon: 6
+								})
+								return false;
+							} else {
+								// 跨表计算
+
+
+
+								// 提交数据
+								var url = ''
+								if(data.id) {
+									url = 'baofeishenqing/update'
+								}else {
+									if(centerType){
+										url = 'baofeishenqing/save'
+									}else {
+										url = 'baofeishenqing/add'
+									}
+								}
+								http.requestJson(url, 'post', data, function(res) {
+									layer.msg('提交成功', {
+										time: 2000,
+										icon: 6
+									}, function() {
+										history.back();
+									});
+								});
+							}
+						})
+					} else {
+						// 跨表计算
+
+						// 提交数据
+						http.requestJson(`baofeishenqing/${data.id?'update': centerType?'save':'add'}`, 'post', data, function(res) {
+							layer.msg('提交成功', {
+								time: 2000,
+								icon: 6
+							}, function() {
+								history.back();
+							});
+						});
+					}
+					return false
+				});
+			});
+		</script>
+	</body>
+</html>

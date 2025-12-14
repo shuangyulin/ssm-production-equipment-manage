@@ -1,0 +1,405 @@
+
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+		<title>设施故障</title>
+		<link rel="stylesheet" href="../../layui/css/layui.css">
+		<link rel="stylesheet" href="../../css/swiper.min.css" />
+		<!-- 样式 -->
+		<link rel="stylesheet" href="../../css/style.css" />
+		<!-- 主题（主要颜色设置） -->
+		<link rel="stylesheet" href="../../css/theme.css" />
+		<!-- 通用的css -->
+		<link rel="stylesheet" href="../../css/common.css" />
+		<link rel="stylesheet" icon="icon" href="//at.alicdn.com/t/c/font_4097802_w9071sf3dx.css" />
+	</head>
+	<style>
+		.layui-form .layui-form-item .layui-form-select {
+					}
+		.layui-form .layui-form-item .layui-form-select .layui-input {
+					}
+
+	</style>
+	<body>
+		<div id="app">
+
+			<!-- 轮播图 -->
+			<div class="swiper-box">
+
+				<div id="layui-carousel" class="layui-carousel">
+					<div carousel-item id="layui-carousel-item"></div>
+				</div>
+
+			</div>
+			<!-- 轮播图 -->
+			
+			<div id="breadcrumb">
+				<span class="en">DATA SHOW</span>
+				<span class="cn">设施故障展示</span>
+			</div>
+			
+			<!-- 图文列表 -->
+			<div id="list-box" class="list-box">
+
+				<form id="search-form" class="layui-form filter search-form">
+					<button id="btn-search" type="button" class="layui-btn layui-btn-normal search-btn">
+						<i class="layui-icon layui-icon-search"></i>搜索
+					</button>
+					<button id="btn-add" hidden type="button">
+						<i class="layui-icon">&#xe654;</i>添加
+					</button>
+				</form>
+
+
+				<div id="lists" class="lists"></div>
+				
+				<div class="pager" id="pager"></div>
+				
+			</div>
+		</div>
+
+
+		<!-- layui -->
+		<script src="../../layui/layui.js"></script>
+		<script src="../../js/swiper.min.js"></script>
+		<!-- 组件配置信息 -->
+		<script src="../../js/config.js"></script>
+		<!-- 扩展插件配置信息 -->
+		<script src="../../modules/config.js"></script>
+		<!-- 工具方法 -->
+		<script src="../../js/utils.js"></script>
+		<script type="text/javascript" src="../../js/jquery.js"></script>
+		<script>
+			var centerType = false;
+			var selectIndex2 = 0;
+			var selectOptionsList = [];
+
+			var sortType = 'tijiaoshijian';
+			var sortOrder = 'desc';
+			var dataList = [];
+			
+			// 轮播图跳转
+			function swiperClick(url){
+				if (url) {
+					if (url.indexOf('https') != -1) {
+						window.open(url)
+					} else {
+						jump(url)
+					}
+				}
+			}
+			// 返回上一页
+			function backClick(){
+				history.back()
+			}
+			
+			// 详情跳转
+			function detailClick(id){
+				window.event.cancelBubble =true;
+				jump(`../sheshiguzhang/detail.html?id=${id}${centerType?'&centerType=1':''}`)
+			}
+			
+			// 查看预览图
+			function previewImg(url){
+				window.event.cancelBubble =true;
+				if(url){
+					layui.layer.open({
+						type: 1,
+						shadeClose:true,
+						title: '查看大图',
+						area: ['1000px','1000px'],
+						content: '<img style="width: 100%" src="' + layui.http.baseurl + url.split(',')[0] + '"></img>'
+					});
+				}
+			}
+			
+
+			layui.use(['form', 'layer', 'element', 'carousel', 'laypage', 'http', 'jquery','laydate', 'slider'], function() {
+				var form = layui.form;
+				var layer = layui.layer;
+				var element = layui.element;
+				var carousel = layui.carousel;
+				var laypage = layui.laypage;
+				var http = layui.http;
+				var jquery = layui.jquery;
+				var laydate = layui.laydate;
+				var slider = layui.slider;
+				var limit = 6;
+				centerType = http.getParam('centerType')?true:false
+				if(centerType){
+					var backDiv = document.createElement('div');
+					backDiv.setAttribute('class','back-box');
+					var backBtn = document.createElement('button');
+					backBtn.setAttribute('onclick','backClick()');
+					backBtn.innerHTML = '返回';
+					backDiv.appendChild(backBtn);
+					document.getElementById('search-form').before(backDiv);
+				}
+				// 获取轮播图 数据
+				http.request('config/list', 'get', {
+					page: 1,
+					limit: 3
+				}, function(res) {
+					if (res.data.list.length > 0) {
+						res.data.list.forEach(item => {
+							if (item.value != null) {
+								var trow = bannerSetRow(item);
+								document.getElementById('layui-carousel-item').append(trow);
+							}
+						});
+						setTimeout(() => {
+							carousel.render({
+								elem: '#layui-carousel',
+								width: '100%',
+								height: '570px',
+								anim: 'default',
+								autoplay: 'true',
+								interval: '5000',
+								arrow: 'hover',
+								indicator: 'inside'
+							});
+						},100)
+					}
+				});
+				
+				// 处理轮播图
+				function bannerSetRow(item){
+					var div = document.createElement('div');
+					div.setAttribute('class','layui-carousel-item');
+					var img = document.createElement('img');
+					img.setAttribute('src',http.baseurl+item.value);
+					if(item.url) {
+						img.setAttribute('onclick','swiperClick("' + item.url + '")');
+					}
+					div.appendChild(img)
+					return div
+				}
+
+
+
+				var shebeimingchengInprow = inputSetRow('shebeimingcheng','设备名称');
+				document.getElementById('btn-search').before(shebeimingchengInprow);
+				// 普通查询生成
+				function inputSetRow(name,value){
+					var div = document.createElement('div');
+					div.setAttribute('class','item-list');
+					var div2 = document.createElement('div');
+					div2.setAttribute('class','label')
+					div2.innerHTML = value;
+					div.appendChild(div2)
+					
+					var input = document.createElement('input');
+					input.setAttribute('type','text')
+					input.setAttribute('name',name)
+					input.setAttribute('id',name)
+					input.setAttribute('placeholder',value)
+					input.setAttribute('autocomplete','off')
+					input.setAttribute('class','layui-input search-input')
+					div.appendChild(input)
+					return div
+				}
+				if(selectOptionsList.length){
+					selSetRow2()
+				}
+				$(".select2").on("click", ".item", function(e){
+					selectOptionsList[e.currentTarget.dataset.index].check = Number(e.currentTarget.dataset.indexs)
+					$(this).addClass('active').siblings().removeClass('active')
+					pageList();
+				});
+				// 查询生成
+				function selSetRow2(){
+					var div = document.createElement('div');
+					div.setAttribute('id','select2')
+					div.setAttribute('class','select2')
+					document.getElementById('search-form').after(div)
+					for(let x = 0;x<selectOptionsList.length;x++){
+						var trow = selSetListRow2(selectOptionsList[x],x)
+						document.getElementById('select2').append(trow);
+					}
+				}
+				function selSetListRow2(item,index){
+					var div = document.createElement('div');
+					div.setAttribute('class','list')
+					var div2 = document.createElement('div');
+					div2.setAttribute('class','label')
+					div2.innerHTML = item.name
+					div.appendChild(div2)
+					
+					var div3 = document.createElement('div');
+					div3.setAttribute('class','item-body')
+					
+					var div4 = document.createElement('div');
+					div4.setAttribute('class','item active')
+					div4.setAttribute('data-index',index)
+					div4.setAttribute('data-indexs',-1)
+					div4.innerHTML = '全部'
+					div3.appendChild(div4)
+					for(let i =0;i<item.list.length;i++){
+						var trow = selSetItemRow2(item.list[i],index,i,item.check)
+						div3.appendChild(trow)
+					}
+					div.appendChild(div3)
+					return div
+				}
+				
+				function selSetItemRow2(item,index,indexs,check){
+					var div = document.createElement('div');
+					div.setAttribute('class','item')
+					div.setAttribute('data-index',index)
+					div.setAttribute('data-indexs',indexs)
+					div.innerHTML = item
+					return div
+				}
+
+				// 分页列表
+				setTimeout(()=>{
+					pageList();
+				},50)
+
+				// 搜索按钮
+				jquery('#btn-search').click(function(e) {
+					pageList();
+				});
+				if(!centerType&&isFrontAuth('sheshiguzhang','新增')){
+					document.getElementById('btn-add').hidden = false
+					document.getElementById('btn-add').setAttribute('class','layui-btn btn-theme add-btn')
+					jquery('#btn-add').click(function(e) {
+						jump('../sheshiguzhang/add.html')
+					});
+				}
+				if(centerType==true&&isAuth('sheshiguzhang','新增')){
+					document.getElementById('btn-add').hidden = false
+					document.getElementById('btn-add').setAttribute('class','layui-btn btn-theme add-btn')
+					jquery('#btn-add').click(function(e) {
+						jump('../sheshiguzhang/add.html?centerType=1')
+					});
+				}
+				
+
+				function pageList() {
+					var param = {
+						page: 1,
+						limit: limit,
+					}
+					for(let x in selectOptionsList){
+						if(selectOptionsList[x].check != -1){
+							param[selectOptionsList[x].tableName] = selectOptionsList[x].list[selectOptionsList[x].check]
+						}
+					}
+					if (jquery('#shebeimingcheng').val()) {
+					  param['shebeimingcheng'] = jquery('#shebeimingcheng').val() ? '%' + jquery('#shebeimingcheng').val() + '%' : '';
+					}
+					if(sortType) param['sort'] = sortType
+					if(sortOrder) param['order'] = sortOrder
+
+
+
+					let user = JSON.parse(localStorage.getItem('sessionForm'));
+					
+					var url = `sheshiguzhang/${centerType?'page':'list'}`
+					// 获取列表数据
+					http.request(url, 'get', param, function(res) {
+						dataList = res.data.list;
+						listSetRow();
+						// 分页
+						laypage.render({
+							elem: 'pager',
+							count: res.data.total,
+							limit: limit,
+							groups: 5,
+							layout: ["count","prev","page","next","limit","refresh","skip"],
+							prev: '上一页',
+							next: '下一页',
+							jump: function(obj, first) {
+								param.page = obj.curr;
+								//首次不执行
+								if (!first) {
+									http.request(url, 'get', param, function(res) {
+										dataList = res.data.list
+										document.getElementById('lists').innerHTML = '';
+										listSetRow()
+									})
+								}
+							}
+						});
+					})
+				}
+				
+				function listSetRow(){
+					document.getElementById('lists').innerHTML = ''
+					var div = document.createElement('div');
+					div.setAttribute('class','list list-4')
+					for(let x = 0;x<dataList.length;x++){
+						var trow = dataSetRow(dataList[x],x);
+						div.append(trow)
+					}
+					document.getElementById('lists').append(div)
+					
+				}
+				function dataSetRow(item,index){
+					var div = document.createElement('div');
+					div.setAttribute('class','list-item animation-box');
+					div.setAttribute('onclick','detailClick("' + item.id +'")');
+					// 图片
+					var img = document.createElement('img');
+					img.setAttribute('class','image');
+					img.setAttribute('onclick','previewImg("' + item.sheshitupian + '")');
+					if(preHttp(item.sheshitupian)&&preHttp2(item.sheshitupian)) {
+						img.setAttribute('src',item.sheshitupian);
+					}else if(preHttp(item.sheshitupian)) {
+						img.setAttribute('src',item.sheshitupian.split(',')[0]);
+					}else {
+						img.setAttribute('src',item.sheshitupian?http.baseurl+item.sheshitupian.split(',')[0]:'');
+					}
+					div.appendChild(img);
+					var div2 = document.createElement('div');
+					div2.setAttribute('class','content');
+					var div3 = document.createElement('div');
+					div3.setAttribute('class','desc');
+					div3.innerHTML = item.guzhangyuanyin;
+					div2.appendChild(div3)
+					var div4 = document.createElement('div');
+					div4.setAttribute('class','info');
+					// 设备名称
+					var shebeimingchengDiv = document.createElement('div');
+					shebeimingchengDiv.setAttribute('class','title');
+					shebeimingchengDiv.innerHTML = '设备名称:' +  item.shebeimingcheng;
+					div4.appendChild(shebeimingchengDiv);
+					// 时间盒子
+					var timeDiv = document.createElement('div');
+					timeDiv.setAttribute('class','list-time');
+					var timeSpan = document.createElement('span');
+					timeSpan.setAttribute('class','icon iconfont icon-shijian21');
+					timeDiv.appendChild(timeSpan);
+					var timeSpan2 = document.createElement('span');
+					timeSpan2.setAttribute('class','text');
+					timeSpan2.innerHTML = item.addtime;
+					timeDiv.appendChild(timeSpan2);
+					div4.appendChild(timeDiv);
+					// 发布人
+					var publisherDiv = document.createElement('div');
+					publisherDiv.setAttribute('class','list-publisher');
+					var publisherSpan = document.createElement('span');
+					publisherSpan.setAttribute('class','icon iconfont icon-geren16');
+					publisherDiv.appendChild(publisherSpan);
+					var publisherSpan2 = document.createElement('span');
+					publisherSpan2.setAttribute('class','text');
+					publisherSpan2.innerHTML = item.gonghao;
+					publisherDiv.appendChild(publisherSpan2);
+					div4.appendChild(publisherDiv);
+					div2.appendChild(div4);
+					div.appendChild(div2)
+					return div
+				}
+			});
+			function preHttp(str) {
+				return str && str.substr(0,4)=='http';
+			}
+			function preHttp2(str) {
+				return str && str.split(',w').length>1;
+			}
+		</script>
+	</body>
+</html>

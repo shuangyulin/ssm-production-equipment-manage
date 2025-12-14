@@ -1,0 +1,283 @@
+
+<!-- 首页 -->
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+		<title>首页</title>
+		<link rel="stylesheet" href="../../layui/css/layui.css" />
+		<link rel="stylesheet" href="../../css/swiper.min.css" />
+		<!-- 样式 -->
+		<link rel="stylesheet" href="../../css/style.css" />
+		<!-- 主题（主要颜色设置） -->
+		<link rel="stylesheet" href="../../css/theme.css" />
+		<!-- 通用的css -->
+		<link rel="stylesheet" href="../../css/common.css" />
+		<link rel="stylesheet" href="../../css/animate.css" />
+		<link rel="stylesheet" icon="icon" href="//at.alicdn.com/t/c/font_4097802_w9071sf3dx.css">
+	</head>
+	<style>
+		
+	</style>
+	<body>
+		<div id="app">
+			<!-- 轮播图 -->
+			<div id="layui-carousel" class="layui-carousel">
+				<div carousel-item id="layui-carousel-item"></div>
+			</div>
+			<!-- 轮播图 -->
+			
+			<div id="home_box">
+
+
+				<!-- 新闻资讯 -->
+
+			
+
+
+
+
+				<!-- 特价商品 -->
+				<div id="animate_listshebeixinxi" class="lists animate__animated">
+					<div class="title">
+						<span >DATA SHOW</span>
+						<span>设备信息展示</span>
+					</div>
+					<div class="list list-11 index-pv1" id="lists11shebeixinxi">
+						<div class="list-body" id="lists-list11shebeixinxi"></div>
+					</div>
+					<div id="shebeixinxiListsMore" class="more-box" onclick="jump('../shebeixinxi/list.html')">
+						<span class="text">查看更多</span>
+						<span class="icon iconfont "></span>
+					</div>
+				</div>
+				<!-- 特价商品 -->
+				<div id="animate_listcangkuxinxi" class="lists animate__animated">
+					<div class="title">
+						<span >DATA SHOW</span>
+						<span>仓库信息展示</span>
+					</div>
+					<div class="list list-11 index-pv1" id="lists11cangkuxinxi">
+						<div class="list-body" id="lists-list11cangkuxinxi"></div>
+					</div>
+					<div id="cangkuxinxiListsMore" class="more-box" onclick="jump('../cangkuxinxi/list.html')">
+						<span class="text">查看更多</span>
+						<span class="icon iconfont "></span>
+					</div>
+				</div>
+				<!-- 特价商品 -->
+
+			</div>
+		</div>
+		<script src="../../layui/layui.js"></script>
+		<script src="../../js/swiper.min.js"></script>
+		<!-- 组件配置信息 -->
+		<script src="../../js/config.js"></script>
+		<!-- 扩展插件配置信息 -->
+		<script src="../../modules/config.js"></script>
+		<!-- 工具方法 -->
+		<script src="../../js/utils.js"></script>
+		<script type="text/javascript" src="../../js/jquery.js"></script>
+
+		<script>
+			// 推荐数据
+			// 特价商品
+			var shebeixinxiList = [];
+			var cangkuxinxiList = [];
+			var baseurl = ''
+			
+			// 轮播图跳转
+			function swiperClick(url){
+				if (url) {
+					if (url.indexOf('https') != -1) {
+						window.open(url)
+					} else {
+						jump(url)
+					}
+				}
+			}
+
+			layui.use(['layer', 'form', 'element', 'carousel', 'http', 'jquery'], function() {
+				var layer = layui.layer;
+				var element = layui.element;
+				var form = layui.form;
+				var carousel = layui.carousel;
+				var http = layui.http;
+				var jquery = layui.jquery;
+				baseurl = http.baseurl;
+				
+				// 获取轮播图 数据
+				http.request('config/list', 'get', {
+					page: 1,
+					limit: 3
+				}, function(res) {
+					if (res.data.list.length > 0) {
+						res.data.list.forEach(item => {
+							if (item.value != null) {
+								var trow = bannerSetRow(item);
+								document.getElementById('layui-carousel-item').append(trow);
+							}
+						});
+						setTimeout(() => {
+							carousel.render({
+								elem: '#layui-carousel',
+								width: '100%',
+								height: '570px',
+								anim: 'default',
+								autoplay: 'true',
+								interval: '5000',
+								arrow: 'hover',
+								indicator: 'inside'
+							});
+						},100)
+					}
+				});
+				
+				// 处理轮播图
+				function bannerSetRow(item){
+					var div = document.createElement('div');
+					div.setAttribute('class','layui-carousel-item');
+					var img = document.createElement('img');
+					img.setAttribute('src',http.baseurl+item.value);
+					if(item.url) {
+						img.setAttribute('onclick','swiperClick("' + item.url + '")');
+					}
+					div.appendChild(img)
+					return div
+				}
+
+				function listSetRowsshebeixinxi (arr) {
+					// 样式十一
+					var listDiv = $('#lists11shebeixinxi #lists-list11shebeixinxi');
+					
+					listDiv.innerHTML = '';
+					
+					for(let x = 0;x<arr.length;x++) {
+						var trows = listListSetRowsshebeixinxi(arr[x]);
+						listDiv.append(trows);
+					}
+				}
+				function listListSetRowsshebeixinxi (item ) {
+					var row = document.createElement('div');
+					row.setAttribute('class','item list-item animation-box');
+					row.setAttribute('onclick',"jump('../shebeixinxi/detail.html?id=" + item.id + "')");
+					
+					var shebeitupianImg = document.createElement('img');
+					shebeitupianImg.setAttribute('src',item.shebeitupian?baseurl+item.shebeitupian.split(',')[0]:'');
+					row.appendChild(shebeitupianImg);
+					
+					var shebeimingchengDiv = document.createElement('div');
+					shebeimingchengDiv.setAttribute('class','name');
+					shebeimingchengDiv.innerHTML =  item.shebeimingcheng;
+					
+					row.appendChild(shebeimingchengDiv);
+					
+					var shebeileixingDiv = document.createElement('div');
+					shebeileixingDiv.setAttribute('class','name');
+					shebeileixingDiv.innerHTML =  item.shebeileixing;
+					
+					row.appendChild(shebeileixingDiv);
+					
+					var shebeixinghaoDiv = document.createElement('div');
+					shebeixinghaoDiv.setAttribute('class','name');
+					shebeixinghaoDiv.innerHTML =  item.shebeixinghao;
+					
+					row.appendChild(shebeixinghaoDiv);
+					
+					return row
+				}
+				function getshebeixinxiHomeList () {
+					var params = {
+						page: 1,
+						limit: 6,
+					}
+					layui.http.request(`shebeixinxi/list`, 'get', params, function(res) {
+						shebeixinxiList = res.data.list;
+						listSetRowsshebeixinxi(shebeixinxiList);
+						// 商品列表样式五
+					});
+				}
+				function listSetRowscangkuxinxi (arr) {
+					// 样式十一
+					var listDiv = $('#lists11cangkuxinxi #lists-list11cangkuxinxi');
+					
+					listDiv.innerHTML = '';
+					
+					for(let x = 0;x<arr.length;x++) {
+						var trows = listListSetRowscangkuxinxi(arr[x]);
+						listDiv.append(trows);
+					}
+				}
+				function listListSetRowscangkuxinxi (item ) {
+					var row = document.createElement('div');
+					row.setAttribute('class','item list-item animation-box');
+					row.setAttribute('onclick',"jump('../cangkuxinxi/detail.html?id=" + item.id + "')");
+					
+					var cangkutupianImg = document.createElement('img');
+					cangkutupianImg.setAttribute('src',item.cangkutupian?baseurl+item.cangkutupian.split(',')[0]:'');
+					row.appendChild(cangkutupianImg);
+					
+					var cangkumingchengDiv = document.createElement('div');
+					cangkumingchengDiv.setAttribute('class','name');
+					cangkumingchengDiv.innerHTML =  item.cangkumingcheng;
+					
+					row.appendChild(cangkumingchengDiv);
+					
+					return row
+				}
+				function getcangkuxinxiHomeList () {
+					var params = {
+						page: 1,
+						limit: 6,
+					}
+					layui.http.request(`cangkuxinxi/list`, 'get', params, function(res) {
+						cangkuxinxiList = res.data.list;
+						listSetRowscangkuxinxi(cangkuxinxiList);
+						// 商品列表样式五
+					});
+				}
+				function getHomeList() {
+					getshebeixinxiHomeList();
+					getcangkuxinxiHomeList();
+				}
+				getHomeList()
+				
+			});
+			function handleScroll() {
+				let arr = [
+					{id:'home-search',css:'animate__'},
+					{id:'about',css:'animate__'},
+					{id:'system',css:'animate__'},
+					{id:'animate_listshebeixinxi',css:'animate__'},
+					{id:'animate_listcangkuxinxi',css:'animate__'},
+					{id:'msgs',css:'animate__'},
+					{id:'friendly',css:'animate__'}
+				]
+				
+				for (let i in arr) {
+					let doc = document.getElementById(arr[i].id)
+					if (doc) {
+						let top = doc.offsetTop
+						let win_top = window.parent.pageYOffset + window.outerHeight
+						if (win_top > top && doc.classList.value.indexOf(arr[i].css) < 0) {
+							doc.classList.add(arr[i].css)
+						}
+					}
+				}
+			}
+			function preHttp(str) {
+				return str && str.substr(0,4)=='http';
+			}
+			function preHttp2(str) {
+				return str && str.split(',w').length>1;
+			}
+			$(document).ready(function() {
+				window.parent.addEventListener('scroll', handleScroll)
+				window.addEventListener('unload', (event) => {
+					window.parent.removeEventListener('scroll', handleScroll)
+				});
+			});
+		</script>
+	</body>
+</html>

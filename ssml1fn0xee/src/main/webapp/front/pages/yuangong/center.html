@@ -1,0 +1,596 @@
+
+<!-- 个人中心 -->
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+		<title>个人中心</title>
+		<link rel="stylesheet" href="../../layui/css/layui.css">
+		<link rel="stylesheet" href="../../css/swiper.min.css" />
+		<link rel="stylesheet" icon="icon" href="//at.alicdn.com/t/c/font_4097802_w9071sf3dx.css" />
+		<!-- 样式 -->
+		<link rel="stylesheet" href="../../css/style.css" />
+		<!-- 主题（主要颜色设置） -->
+		<link rel="stylesheet" href="../../css/theme.css" />
+		<!-- 通用的css -->
+		<link rel="stylesheet" href="../../css/common.css" />
+		<link rel="stylesheet" icon="icon" href="//at.alicdn.com/t/c/font_4097802_w9071sf3dx.css">
+	</head>
+	<style>
+	</style>
+	<body>
+		<div id="app">
+			<!-- 轮播图 -->
+			<div id="layui-carousel" class="layui-carousel">
+				<div carousel-item id="layui-carousel-item"></div>
+			</div>
+			<!-- 轮播图 -->
+
+			<div id="breadcrumb">
+				<span class="en">USER / CENTER</span>
+				<span class="cn">个人中心</span>
+			</div>
+
+			<div id="center-container"></div>
+		</div>
+
+		<!-- layui -->
+		<script src="../../layui/layui.js"></script>
+		<script src="../../js/swiper.min.js"></script>
+		<script src="../../js/xm-select.js"></script>
+		<!-- 组件配置信息 -->
+		<script src="../../js/config.js"></script>
+		<!-- 扩展插件配置信息 -->
+		<script src="../../modules/config.js"></script>
+		<script type="text/javascript" src="../../js/jquery.js"></script>
+		<!-- 工具方法 -->
+		<script src="../../js/utils.js"></script>
+		<!-- 校验格式工具类 -->
+		<script src="../../js/validate.js"></script>
+		<script src="../../js/timeMethod.js"></script>
+
+		<script>
+			var sessionForm = {};
+			var menuList = [];
+			var baseurl = '';
+			var xingbieOptions = [];
+			
+			// 轮播图跳转
+			function swiperClick(url){
+				if (url) {
+					if (url.indexOf('https') != -1) {
+						window.open(url)
+					} else {
+						jump(url)
+					}
+				}
+			}
+			
+			function logout(){
+				localStorage.removeItem('Token');
+				localStorage.removeItem('role');
+				localStorage.removeItem('sessionTable');
+				localStorage.removeItem('adminName');
+				localStorage.removeItem('userid');
+				localStorage.removeItem('vip');
+				localStorage.removeItem('userTable');
+				window.parent.location.href = '../login/login.html';
+			}
+			
+			function menuJump(row) {
+				row = JSON.parse(row)
+				if(row.type) {
+					jump(row.url + '?storeupType=' + row.type + '&&centerType=1')
+				}else {
+					jump(row.url + '?centerType=1')
+				}
+			}
+			layui.use(['layer', 'element', 'carousel', 'http', 'jquery', 'form', 'upload', 'laydate','tinymce'], function() {
+				var layer = layui.layer;
+				var element = layui.element;
+				var carousel = layui.carousel;
+				var http = layui.http;
+				var jquery = layui.jquery;
+				var form = layui.form;
+				var upload = layui.upload;
+				var tinymce = layui.tinymce;
+				var laydate = layui.laydate;
+				baseurl = http.baseurl;
+				
+				// 获取轮播图 数据
+				http.request('config/list', 'get', {
+					page: 1,
+					limit: 3
+				}, function(res) {
+					if (res.data.list.length > 0) {
+						res.data.list.forEach(item => {
+							if (item.value != null) {
+								var trow = bannerSetRow(item);
+								document.getElementById('layui-carousel-item').append(trow);
+							}
+						});
+						setTimeout(() => {
+							carousel.render({
+								elem: '#layui-carousel',
+								width: '100%',
+								height: '570px',
+								anim: 'default',
+								autoplay: 'true',
+								interval: '5000',
+								arrow: 'hover',
+								indicator: 'inside'
+							});
+						},100)
+					}
+				});
+				
+				// 处理轮播图
+				function bannerSetRow(item){
+					var div = document.createElement('div');
+					div.setAttribute('class','layui-carousel-item');
+					var img = document.createElement('img');
+					img.setAttribute('src',http.baseurl+item.value);
+					if(item.url) {
+						img.setAttribute('onclick','swiperClick("' + item.url + '")');
+					}
+					div.appendChild(img)
+					return div
+				}
+				
+				// 查询用户信息
+				let table = localStorage.getItem("userTable");
+
+				if(!table){
+					layer.msg('请先登录', {
+						time: 2000,
+						icon: 5
+					}, function() {
+						window.parent.location.href = '../login/login.html';
+					});
+				}
+				
+				setTimeout(()=>{
+					http.request(`${table}/session`, 'get', {}, function(data) {
+						// 表单赋值
+						sessionForm = data.data;
+						// 处理菜单
+						menuChange();
+						// 处理数据
+						centerSetRow();
+						// 处理下拉框
+						getSelect();
+						// 赋值
+						setTimeout(()=>{
+							form.val("myForm", data.data);
+						},300)
+					});
+				},100)
+				
+				function menuChange(){
+					let arr = centerMenu;
+					let userTable = localStorage.getItem("userTable")
+					for(let x in menu) {
+						if(menu[x].tableName == userTable){
+							for(let i in menu[x].backMenu){
+								if(menu[x].backMenu[i].child[0].tableName == 'hasTranslate'){
+									arr.push({name: menu[x].backMenu[i].child[0].menu,url: `../translate/list.html?centerType=1`})
+								}else {
+									if(hasBack(menu[x].backMenu[i].menu)){
+										arr.push({name: menu[x].backMenu[i].child[0].menu,url: `../${menu[x].backMenu[i].child[0].tableName}/list.html?centerType=1`})
+									}
+								}
+							}
+						}
+					}
+					menuList = arr;
+				}
+				
+				function hasBack(name){
+					switch(name){
+						case '订单管理':
+							return false
+						case '试题库管理':
+							return false
+						case '试题管理':
+							return false
+						case '考试管理':
+							return false
+						case '我的收藏管理':
+							return false
+						case '我的关注管理':
+							return false
+						case '我的参拍管理':
+							return false
+						default:
+							return true
+					}
+				}
+				
+				function centerSetRow(){
+					var infoDiv = document.createElement('div');
+					infoDiv.setAttribute('class','info');
+					var titleDiv = document.createElement('div');
+					titleDiv.setAttribute('class','title');
+					titleDiv.innerHTML = '个人信息';
+					infoDiv.appendChild(titleDiv);
+					var imgDiv = document.createElement('div');
+					imgDiv.setAttribute('class','img-box');
+					var img = document.createElement('img');
+					img.setAttribute('src',sessionForm.touxiang?http.baseurl + sessionForm.touxiang:'');
+					imgDiv.appendChild(img);
+					infoDiv.appendChild(imgDiv);
+					var item1 = document.createElement('div');
+					item1.setAttribute('class','text-item1');
+					
+					var span1 = document.createElement('span');
+					span1.setAttribute('class','icon iconfont icon-shouye-zhihui');
+					item1.appendChild(span1);
+					
+					var label1 = document.createElement('div');
+					label1.setAttribute('class','label');
+					label1.innerHTML = '工号';
+					item1.appendChild(label1);
+					
+					var text1 = document.createElement('div');
+					text1.setAttribute('class','text');
+					text1.innerHTML = sessionForm.gonghao;
+					item1.appendChild(text1);
+					
+					infoDiv.appendChild(item1);
+					var item2 = document.createElement('div');
+					item2.setAttribute('class','text-item2');
+					
+					var span2 = document.createElement('span');
+					span2.setAttribute('class','icon iconfont icon-shouye-zhihui');
+					item2.appendChild(span2);
+					
+					var label2 = document.createElement('div');
+					label2.setAttribute('class','label');
+					label2.innerHTML = '姓名';
+					item2.appendChild(label2);
+					
+					var text2 = document.createElement('div');
+					text2.setAttribute('class','text');
+					text2.innerHTML = sessionForm.xingming;
+					item2.appendChild(text2);
+					
+					infoDiv.appendChild(item2);
+					var item3 = document.createElement('div');
+					item3.setAttribute('class','text-item3');
+					
+					var span3 = document.createElement('span');
+					span3.setAttribute('class','icon iconfont icon-shouye-zhihui');
+					item3.appendChild(span3);
+					
+					var label3 = document.createElement('div');
+					label3.setAttribute('class','label');
+					label3.innerHTML = '性别';
+					item3.appendChild(label3);
+					
+					var text3 = document.createElement('div');
+					text3.setAttribute('class','text');
+					text3.innerHTML = sessionForm.xingbie;
+					item3.appendChild(text3);
+					
+					infoDiv.appendChild(item3);
+					var item4 = document.createElement('div');
+					item4.setAttribute('class','text-item4');
+					
+					var span4 = document.createElement('span');
+					span4.setAttribute('class','icon iconfont icon-shouye-zhihui');
+					item4.appendChild(span4);
+					
+					var label4 = document.createElement('div');
+					label4.setAttribute('class','label');
+					label4.innerHTML = '手机';
+					item4.appendChild(label4);
+					
+					var text4 = document.createElement('div');
+					text4.setAttribute('class','text');
+					text4.innerHTML = sessionForm.shouji;
+					item4.appendChild(text4);
+					
+					infoDiv.appendChild(item4);
+					document.getElementById('center-container').appendChild(infoDiv);
+					
+					var centerBox = document.createElement('div');
+					centerBox.setAttribute('class','center-box');
+					
+					var leftDiv = document.createElement('div');
+					leftDiv.setAttribute('class','left-container');
+					
+					var ul = document.createElement('ul');
+					ul.setAttribute('class','layui-nav layui-nav-tree');
+					
+					for(let x=0;x<menuList.length;x++){
+						var liRow = liSetRow(menuList[x],x);
+						ul.appendChild(liRow);
+					}
+					
+					leftDiv.appendChild(ul);
+					centerBox.appendChild(leftDiv);
+					
+					var rightDiv = document.createElement('div');
+					rightDiv.setAttribute('class','right-container');
+					
+					var form = document.createElement('form');
+					form.setAttribute('class','layui-form');
+					form.setAttribute('lay-filter','myForm');
+					
+					var idRow = document.createElement('input');
+					idRow.setAttribute('type','hidden');
+					idRow.setAttribute('name','id');
+					idRow.setAttribute('id','id');
+					form.appendChild(idRow);
+					
+					var gonghaoDiv = document.createElement('div');
+					gonghaoDiv.setAttribute('class','layui-form-item');
+					
+					var gonghaoLabel = document.createElement('label');
+					gonghaoLabel.setAttribute('class','layui-form-label');
+					gonghaoLabel.innerHTML = '工号';
+					gonghaoDiv.appendChild(gonghaoLabel);
+					
+					var gonghaoInput = document.createElement('input');
+					gonghaoInput.setAttribute('name','gonghao');
+					gonghaoInput.setAttribute('id','gonghao');
+					gonghaoInput.setAttribute('placeholder','工号');
+					gonghaoInput.setAttribute('autocomplete','off');
+					gonghaoInput.setAttribute('class','layui-inputs');
+					gonghaoInput.setAttribute('type','text');
+					gonghaoInput.setAttribute('readonly','readonly');
+					gonghaoDiv.appendChild(gonghaoInput);
+					form.appendChild(gonghaoDiv);
+					
+					var xingmingDiv = document.createElement('div');
+					xingmingDiv.setAttribute('class','layui-form-item');
+					
+					var xingmingLabel = document.createElement('label');
+					xingmingLabel.setAttribute('class','layui-form-label');
+					xingmingLabel.innerHTML = '姓名';
+					xingmingDiv.appendChild(xingmingLabel);
+					
+					var xingmingInput = document.createElement('input');
+					xingmingInput.setAttribute('name','xingming');
+					xingmingInput.setAttribute('id','xingming');
+					xingmingInput.setAttribute('placeholder','姓名');
+					xingmingInput.setAttribute('autocomplete','off');
+					xingmingInput.setAttribute('class','layui-inputs');
+					xingmingInput.setAttribute('type','text');
+					xingmingDiv.appendChild(xingmingInput);
+					form.appendChild(xingmingDiv);
+					
+					var mimaDiv = document.createElement('div');
+					mimaDiv.setAttribute('class','layui-form-item');
+					
+					var mimaLabel = document.createElement('label');
+					mimaLabel.setAttribute('class','layui-form-label');
+					mimaLabel.innerHTML = '密码';
+					mimaDiv.appendChild(mimaLabel);
+					
+					var mimaInput = document.createElement('input');
+					mimaInput.setAttribute('name','mima');
+					mimaInput.setAttribute('id','mima');
+					mimaInput.setAttribute('placeholder','密码');
+					mimaInput.setAttribute('autocomplete','off');
+					mimaInput.setAttribute('class','layui-inputs');
+					mimaInput.setAttribute('type','password');
+					mimaDiv.appendChild(mimaInput);
+					form.appendChild(mimaDiv);
+					
+					var xingbieDiv = document.createElement('div');
+					xingbieDiv.setAttribute('class','layui-form-item');
+
+					var xingbieLabel = document.createElement('label');
+					xingbieLabel.setAttribute('class','layui-form-label');
+					xingbieLabel.innerHTML = '性别';
+					xingbieDiv.appendChild(xingbieLabel);
+					
+					var xingbieSel = document.createElement('select');
+					xingbieSel.setAttribute('name','xingbie');
+					xingbieSel.setAttribute('id','xingbie');
+					var xingbieoption = document.createElement('option');
+					xingbieoption.setAttribute('value','');
+					xingbieoption.innerHTML = '请选择';
+					xingbieSel.appendChild(xingbieoption);
+					xingbieDiv.appendChild(xingbieSel);
+					form.appendChild(xingbieDiv);
+					
+					var shoujiDiv = document.createElement('div');
+					shoujiDiv.setAttribute('class','layui-form-item');
+					
+					var shoujiLabel = document.createElement('label');
+					shoujiLabel.setAttribute('class','layui-form-label');
+					shoujiLabel.innerHTML = '手机';
+					shoujiDiv.appendChild(shoujiLabel);
+					
+					var shoujiInput = document.createElement('input');
+					shoujiInput.setAttribute('name','shouji');
+					shoujiInput.setAttribute('id','shouji');
+					shoujiInput.setAttribute('placeholder','手机');
+					shoujiInput.setAttribute('autocomplete','off');
+					shoujiInput.setAttribute('class','layui-inputs');
+					shoujiInput.setAttribute('type','text');
+					shoujiDiv.appendChild(shoujiInput);
+					form.appendChild(shoujiDiv);
+					
+					var touxiangDiv = document.createElement('div');
+					touxiangDiv.setAttribute('class','layui-form-item3');
+					
+					var touxiangLabel = document.createElement('label');
+					touxiangLabel.setAttribute('class','layui-form-label');
+					touxiangLabel.innerHTML = '头像';
+					touxiangDiv.appendChild(touxiangLabel);
+					
+					var touxiangImg = document.createElement('img');
+					touxiangImg.setAttribute('id','touxiangImg');
+					touxiangImg.setAttribute('src','../../img/avator.png');
+					touxiangDiv.appendChild(touxiangImg);
+					
+					var touxiangInp = document.createElement('input');
+					touxiangInp.setAttribute('id','touxiang');
+					touxiangInp.setAttribute('name','touxiang');
+					touxiangInp.setAttribute('type','hidden');
+					touxiangDiv.appendChild(touxiangInp);
+					
+					var touxiangBtn = document.createElement('button');
+					touxiangBtn.setAttribute('id','touxiangUpload');
+					touxiangBtn.setAttribute('class','layui-btn btn-theme btn-upload');
+					touxiangBtn.setAttribute('type','button');
+					var touxiangI = document.createElement('i');
+					touxiangI.setAttribute('class','layui-icon');
+					touxiangI.innerHTML = '&#xe67c;';
+					var touxiangSpan = document.createElement('span');
+					touxiangSpan.innerHTML = '上传图片';
+					touxiangBtn.appendChild(touxiangI);
+					touxiangBtn.appendChild(touxiangSpan);
+					touxiangDiv.appendChild(touxiangBtn);
+					form.appendChild(touxiangDiv);
+					
+					var btnBox = document.createElement('div');
+					btnBox.setAttribute('class','layui-form-item btn-box');
+					
+					var updateBtn = document.createElement('button');
+					updateBtn.setAttribute('class','layui-btn btn-submit btn-theme updateBtn');
+					updateBtn.setAttribute('lay-submit','');
+					updateBtn.setAttribute('lay-filter','*');
+					updateBtn.innerHTML = '更新信息';
+					btnBox.appendChild(updateBtn);
+					
+					var exitBtn = document.createElement('button');
+					exitBtn.setAttribute('class','layui-btn btn-submit exitBtn');
+					exitBtn.setAttribute('onclick','logout()');
+					exitBtn.innerHTML = '退出登录';
+					btnBox.appendChild(exitBtn);
+					form.appendChild(btnBox);
+					
+					rightDiv.appendChild(form);
+					centerBox.appendChild(rightDiv);
+					
+					document.getElementById('center-container').appendChild(centerBox);
+				}
+				
+				function liSetRow(item,index){
+					var li = document.createElement('li');
+					if(index==0){
+						li.setAttribute('class','layui-nav-item layui-this');
+					}else{
+						li.setAttribute('class','layui-nav-item');
+					}
+					var a = document.createElement('a');
+					a.setAttribute('onclick',"menuJump('" + JSON.stringify(item) + "')");
+					a.innerHTML = item.name;
+					li.appendChild(a);
+					return li
+				}
+				
+				// 处理下拉框数据
+				function optionSetRow(item,index){
+					var option = document.createElement('option');
+					option.setAttribute('value',item);
+					option.innerHTML = item;
+					return option
+				}
+
+				function getSelect(){
+					xingbieOptions = '男,女'.split(',');
+					for(let x=0;x<xingbieOptions.length;x++){
+						var options = optionSetRow(xingbieOptions[x],x);
+						document.getElementById('xingbie').appendChild(options);
+					}
+					// 上传图片
+					var touxiangUpload = upload.render({
+						//绑定元素
+						elem: '#touxiangUpload',
+						//上传接口
+						url: http.baseurl + 'file/upload',
+						// 请求头
+						headers: {
+							Token: localStorage.getItem('Token')
+						},
+						// 允许上传时校验的文件类型
+						accept: 'images',
+						before: function() {
+							//loading层
+							var index = layer.load(1, {
+								shade: [0.1, '#fff'] //0.1透明度的白色背景
+							});
+						},
+						// 上传成功
+						done: function(res) {
+							console.log(res);
+							layer.closeAll();
+							if (res.code == 0) {
+								layer.msg("上传成功", {
+									time: 2000,
+									icon: 6
+								})
+								var url = 'upload/' + res.file;
+								jquery('#touxiang').val(url);
+								jquery('#touxiangImg').attr('src', http.baseurl+url)
+							} else {
+								layer.msg(res.msg, {
+									time: 2000,
+									icon: 5
+								})
+							}
+						},
+						//请求异常回调
+						error: function() {
+							layer.closeAll();
+							layer.msg("请求接口异常", {
+								time: 2000,
+								icon: 5
+							})
+						}
+					});
+					// 图片赋值
+					jquery("#touxiangImg").attr("src", http.baseurl+sessionForm.touxiang);
+				}
+				// 提交表单
+				form.on('submit(*)', function(data) {
+					data = data.field;
+					if(!data.gonghao){
+						layer.msg('工号不能为空', {
+							time: 2000,
+							icon: 5
+						});
+						return false
+					}
+					if(!data.xingming){
+						layer.msg('姓名不能为空', {
+							time: 2000,
+							icon: 5
+						});
+						return false
+					}
+					if(!data.mima){
+						layer.msg('密码不能为空', {
+							time: 2000,
+							icon: 5
+						});
+						return false
+					}
+					if(!isMobile(data.shouji)){
+						layer.msg('手机应输入手机格式', {
+							time: 2000,
+							icon: 5
+						});
+						return false
+					}
+					http.requestJson(table + '/update', 'post', data, function(res) {
+						layer.msg('修改成功', {
+							time: 2000,
+							icon: 6
+						}, function() {
+							window.location.reload();
+						});
+					});
+					return false
+				});
+
+			});
+		</script>
+	</body>
+</html>

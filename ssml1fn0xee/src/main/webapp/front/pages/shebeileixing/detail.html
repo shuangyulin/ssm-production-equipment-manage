@@ -1,0 +1,327 @@
+
+<!-- 首页 -->
+<!DOCTYPE html>
+<html>
+	<head>
+		<meta charset="utf-8">
+		<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
+		<title>首页</title>
+		<link rel="stylesheet" href="../../layui/css/layui.css">
+		<link rel="stylesheet" href="../../css/swiper.min.css" />
+		<!-- 样式 -->
+		<link rel="stylesheet" href="../../css/style.css" />
+		<!-- 主题（主要颜色设置） -->
+		<link rel="stylesheet" href="../../css/theme.css" />
+		<!-- 通用的css -->
+		<link rel="stylesheet" href="../../css/common.css" />
+		<link rel="stylesheet" icon="icon" href="//at.alicdn.com/t/c/font_4097802_w9071sf3dx.css">
+	</head>
+	<style>
+	</style>
+	<body>
+		<div id="app">
+
+			<!-- 轮播图 -->
+			<div class="swiper-box">
+
+				<div id="layui-carousel" class="layui-carousel">
+					<div carousel-item id="layui-carousel-item"></div>
+				</div>
+
+			</div>
+			<!-- 轮播图 -->
+		
+			<div id="breadcrumb">
+				<a class="en" href="../home/home.html">首页</a>
+				<!-- <span class="en">DETAIL / INFORMATION</span> -->
+			</div>
+			
+
+			<div id="data-detail" class="data-detail"></div>
+		</div>
+
+		<script src="../../layui/layui.js"></script>
+		<script src="../../js/swiper.min.js"></script>
+		<script type="text/javascript" src="../../js/jquery.js"></script>
+		<!-- 组件配置信息 -->
+		<script src="../../js/config.js"></script>
+		<!-- 扩展插件配置信息 -->
+		<script src="../../modules/config.js"></script>
+		<!-- 工具方法 -->
+		<script src="../../js/utils.js"></script>
+		<script src="../../js/timeMethod.js"></script>
+		<script>
+			
+			// 当前详情页表
+			var detailTable = 'shebeileixing';
+			var detail = {};
+			var id = 0;
+			var title = '';
+			var swiperList = [];
+			var centerType = false;
+			var baseurl = '';
+			var buynumber = 1;
+			// 轮播图跳转
+			function swiperClick(url){
+				if (url) {
+					if (url.indexOf('https') != -1) {
+						window.open(url)
+					} else {
+						jump(url)
+					}
+				}
+			}
+			function btnAuth(tablename, button){
+				if(centerType){
+					return isAuth(tablename, button)
+				}
+				return isFrontAuth(tablename, button)
+			}
+			// 轮播图悬浮
+			function swiperMouseover3(src) {
+				document.getElementById('big').setAttribute('src', src);
+			}
+			function previewImg(url){
+				if(url) {
+					layui.layer.open({
+						type: 1,
+						title: '查看大图',
+						area: ['1000px','1000px'],
+						content: '<img style="width: 100%" src="' + layui.http.baseurl + url + '"></img>'
+					});
+				}
+			}
+
+
+			// 返回上一页
+			function backClick(){
+				history.back()
+			}
+			
+			// 删除
+			function delClick(){
+				var mymessage = confirm("是否删除此设备类型？");
+				if(mymessage){
+					let delIds = new Array();
+					delIds.push(detail.id);
+					layui.http.requestJson(`shebeileixing/delete`, 'post', delIds, function(res) {
+						alert('删除成功');
+						history.back()
+					});
+				}
+			}
+			window.addEventListener('beforeunload', function(){
+			});
+			// 跨表
+			async function onAcrossTap(acrossTable,crossOptAudit,crossOptPay,statusColumnName,tips,statusColumnValue,type=1){
+				localStorage.setItem('crossTable',`shebeileixing`);
+				localStorage.setItem('crossObj', JSON.stringify(detail));
+				localStorage.setItem('statusColumnName',statusColumnName);
+				localStorage.setItem('statusColumnValue',statusColumnValue);
+				localStorage.setItem('tips',tips);
+
+				if(statusColumnName!=''&&!statusColumnName.startsWith("[")) {
+					var obj = JSON.parse(localStorage.getItem('crossObj'));
+					for (var o in obj){
+						if(o==statusColumnName && obj[o]==statusColumnValue){
+							alert(tips);
+							return
+						}
+					}
+				}
+
+				jump('../' + acrossTable + '/add.html?corss=true');
+			}
+			layui.use(['layer', 'form', 'element', 'carousel', 'http', 'jquery', 'laypage', 'tinymce', 'layedit','rate', 'upload'], function() {
+				var layer = layui.layer;
+				var element = layui.element;
+				var form = layui.form;
+				var carousel = layui.carousel;
+				var http = layui.http;
+				var jquery = layui.jquery;
+				var laypage = layui.laypage;
+				var tinymce = layui.tinymce;
+				var layedit = layui.layedit;
+				var upload = layui.upload;
+				baseurl = http.baseurl
+				
+				// 数据ID
+				id = http.getParam('id');
+				centerType = http.getParam('centerType')?true:false
+				if(centerType){
+					var backDiv = document.createElement('div');
+					backDiv.setAttribute('class','back-box');
+					var backBtn = document.createElement('button');
+					backBtn.setAttribute('onclick','backClick()');
+					backBtn.innerHTML = '返回';
+					backDiv.appendChild(backBtn);
+					document.getElementById('breadcrumb').after(backDiv);
+				}
+				
+				// 获取轮播图 数据
+				http.request('config/list', 'get', {
+					page: 1,
+					limit: 3
+				}, function(res) {
+					if (res.data.list.length > 0) {
+						res.data.list.forEach(item => {
+							if (item.value != null) {
+								var trow = bannerSetRow(item);
+								document.getElementById('layui-carousel-item').append(trow);
+							}
+						});
+						setTimeout(() => {
+							carousel.render({
+								elem: '#layui-carousel',
+								width: '100%',
+								height: '570px',
+								anim: 'default',
+								autoplay: 'true',
+								interval: '5000',
+								arrow: 'hover',
+								indicator: 'inside'
+							});
+						},100)
+					}
+				});
+				
+				// 处理轮播图
+				function bannerSetRow(item){
+					var div = document.createElement('div');
+					div.setAttribute('class','layui-carousel-item');
+					var img = document.createElement('img');
+					img.setAttribute('src',http.baseurl+item.value);
+					img.setAttribute('onclick','swiperClick("' + item.url + '")');
+					div.appendChild(img)
+					return div
+				}
+				// 设备类型信息
+				http.request(`${detailTable}/detail/` + id, 'get', {}, function(res) {
+					// 详情信息
+					detail = res.data;
+					var span = document.createElement('span');
+					span.setAttribute('class','cn');
+					span.innerHTML = title;
+					document.getElementById('breadcrumb').append(span);
+
+					detailSetRow();
+					// 轮播图
+					if(swiperList.length){
+						document.getElementById('big').setAttribute('src', http.baseurl + swiperList[0]);
+						for(let x =0;x<swiperList.length;x++){
+							var swiperRow = detailSwiperSetRow(swiperList[x],x);
+							document.getElementById('small').appendChild(swiperRow);
+						}
+						document.querySelectorAll('#detail-swiper3 .small div').forEach(el => {
+							el.addEventListener('mouseenter', e => {
+								e.stopPropagation()
+						
+								let src = el.firstChild.getAttribute('src');
+								document.getElementById('big').setAttribute('src', src);
+							})
+						})
+					}
+
+					if(localStorage.getItem('userid')){
+					}
+				});
+				function detailSetRow(){
+					
+					var div = document.createElement('div');
+					div.setAttribute('class','detail-attr');
+					var div2 = document.createElement('div');
+					div2.setAttribute('class','detail-info');
+					var div3 = document.createElement('div');
+					div3.setAttribute('class','detail-titles');
+					var div4 = document.createElement('div');
+					div4.setAttribute('class','detail-title');
+					div4.innerHTML = title;
+					div3.appendChild(div4);
+					
+					document.getElementById('data-detail').appendChild(div3);
+					div2.appendChild(div3);
+					var shebeileixingDiv = document.createElement('div');
+					shebeileixingDiv.setAttribute('class','detail-item');
+					
+					var shebeileixingDiv2 = document.createElement('div');
+					shebeileixingDiv2.setAttribute('class','text');
+					shebeileixingDiv2.innerHTML = '设备类型：';
+					shebeileixingDiv.appendChild(shebeileixingDiv2);
+					
+					var shebeileixingDiv3 = document.createElement('div');
+					shebeileixingDiv3.setAttribute('class','count');
+					shebeileixingDiv3.innerHTML = detail.shebeileixing;
+					shebeileixingDiv.appendChild(shebeileixingDiv3);
+					div2.appendChild(shebeileixingDiv);
+					var btnDiv = document.createElement('div');
+					btnDiv.setAttribute('class','detail-btn-item');
+					if(btnAuth('shebeileixing','修改')){
+						var editBtn = document.createElement('button');
+						editBtn.setAttribute('type','button');
+						editBtn.setAttribute('onclick','jump("add.html?id=' + detail.id +'")');
+						editBtn.setAttribute('class','layui-btn default');
+						editBtn.innerHTML = '修改';
+						btnDiv.appendChild(editBtn);
+					}
+					if(btnAuth('shebeileixing','删除')){
+						var delBtn = document.createElement('button');
+						delBtn.setAttribute('type','button');
+						delBtn.setAttribute('onclick','delClick()');
+						delBtn.setAttribute('class','layui-btn default');
+						delBtn.innerHTML = '删除';
+						btnDiv.appendChild(delBtn);
+					}
+					div2.appendChild(btnDiv);
+					div.appendChild(div2);
+					document.getElementById('data-detail').appendChild(div);
+					
+					var swiperDiv = document.createElement('div');
+					swiperDiv.setAttribute('id','detail-swiper3');
+					swiperDiv.setAttribute('class','swiper3');
+					
+					var bigDiv = document.createElement('div');
+					bigDiv.setAttribute('class','big');
+					var bigImg = document.createElement('img');
+					bigImg.setAttribute('id','big');
+					bigDiv.appendChild(bigImg);
+					swiperDiv.appendChild(bigDiv);
+					
+					var smallDiv = document.createElement('div');
+					smallDiv.setAttribute('class','small');
+					smallDiv.setAttribute('id','small');
+					swiperDiv.appendChild(smallDiv);
+					
+					document.getElementById('data-detail').appendChild(swiperDiv);
+					var detail2Div = document.createElement('div');
+					detail2Div.setAttribute('class','detail2');
+					document.getElementById('data-detail').appendChild(detail2Div);
+					var tabCardDiv = document.createElement('div');
+					tabCardDiv.setAttribute('class','layui-tab layui-tab-card');
+					
+					var tabTitleDiv = document.createElement('ul');
+					tabTitleDiv.setAttribute('class','layui-tab-title');
+					
+					tabCardDiv.appendChild(tabTitleDiv);
+					tabCardDiv.setAttribute('hidden',true);
+					var tabContentDiv = document.createElement('div');
+					tabContentDiv.setAttribute('class','layui-tab-content');
+					tabCardDiv.appendChild(tabContentDiv);
+					document.getElementById('data-detail').appendChild(tabCardDiv);
+				}
+				// 详情轮播图处理
+				function detailSwiperSetRow(item,index,type){
+					var div = document.createElement('div');
+					div.setAttribute('onmouseover','swiperMouseover3("' + http.baseurl + item + '")');
+					var img = document.createElement('img');
+					img.setAttribute('src',http.baseurl + item);
+					div.appendChild(img);
+					return div
+				}
+
+
+
+
+			});
+		</script>
+	</body>
+</html>
